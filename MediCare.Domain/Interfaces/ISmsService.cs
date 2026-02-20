@@ -1,4 +1,4 @@
-namespace MediCore.Domain.Interfaces;
+namespace MediCare.Domain.Interfaces;
 
 public interface ISmsService
 {

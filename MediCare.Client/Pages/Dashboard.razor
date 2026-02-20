@@ -1,0 +1,298 @@
+@page "/"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <!-- Header -->
+    <MudText Typo="Typo.h4" Class="mb-6" Style="font-weight: 600;">Dashboard</MudText>
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-center align-center" style="height: 400px;">
+            <MudProgressCircular Size="Size.Large" Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else if (statistics != null)
+    {
+        <!-- Statistics Cards -->
+        <MudGrid Class="mb-6">
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);">
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Total Patients</MudText>
+                            <MudText Typo="Typo.h3" Style="color: white; font-weight: 700;">@statistics.TotalPatients.ToString("N0")</MudText>
+                            <MudText Typo="Typo.caption" Style="color: #4ade80;">
+                                <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Small" />
+                                +@statistics.PatientsChangePercent% from last month
+                            </MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #0f4c3a 0%, #1a7a5e 100%);">
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Appointments Today</MudText>
+                            <MudText Typo="Typo.h3" Style="color: white; font-weight: 700;">@statistics.AppointmentsToday</MudText>
+                            <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.7);">
+                                @statistics.PendingConfirmations pending confirmation
+                            </MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #5c3d0f 0%, #8a5a1a 100%);">
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Available Slots</MudText>
+                            <MudText Typo="Typo.h3" Style="color: white; font-weight: 700;">@statistics.AvailableSlots</MudText>
+                            <MudText Typo="Typo.caption" Style="color: #f87171;">
+                                <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="Size.Small" />
+                                @statistics.SlotsChangePercent% from yesterday
+                            </MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.AccessTime" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #3d0f5c 0%, #5a1a8a 100%);">
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Doctors On Duty</MudText>
+                            <MudText Typo="Typo.h3" Style="color: white; font-weight: 700;">@statistics.DoctorsOnDuty</MudText>
+                            <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.7);">
+                                @statistics.DoctorsOnLeave on leave
+                            </MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <!-- Quick Actions -->
+        <MudPaper Elevation="2" Class="pa-4 mb-6" Style="border-radius: 12px;">
+            <MudText Typo="Typo.h6" Class="mb-4">Quick Actions</MudText>
+            <MudButton Variant="Variant.Filled" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick=NavigateToNewAppointments
+                       Class="mr-2">
+                New Appointment
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.PersonAdd"
+                       OnClick=NavigateToNewPatient
+                       Class="mr-2">
+                Add Patient
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Schedule"
+                       OnClick=NavigateToTimeSlots>
+                View Time Slots
+            </MudButton>
+        </MudPaper>
+
+        <!-- Today's Time Slots -->
+        <MudPaper Elevation="2" Class="pa-6 mb-6" Style="border-radius: 12px;">
+            <div class="d-flex justify-space-between align-center mb-4">
+                <div>
+                    <MudText Typo="Typo.h6">Today's Time Slots</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">@DateTime.Now.ToString("MMMM d, yyyy") — Overview of available slots</MudText>
+                </div>
+                <div class="d-flex gap-2">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.CheckCircle">Available</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Cancel">Fully Booked</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Warning">Limited</MudChip>
+                </div>
+            </div>
+
+            <MudTable Items="statistics.TodayTimeSlots.Take(10)" Dense="true" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>Time</MudTh>
+                    <MudTh>Doctor</MudTh>
+                    <MudTh>Department</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Style="text-align: center;">Slots</MudTh>
+                    <MudTh>Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Class="mr-2" />
+                        @context.StartTime.ToString("hh\\:mm") - @context.EndTime.ToString("hh\\:mm")
+                    </MudTd>
+                    <MudTd>
+                        <div class="d-flex align-center">
+                            <MudAvatar Size="Size.Small" Color="Color.Primary" Class="mr-2">
+                                @context.DoctorName.Split(' ').Last()[0]
+                            </MudAvatar>
+                            @context.DoctorName
+                        </div>
+                    </MudTd>
+                    <MudTd>@context.DoctorSpecialty</MudTd>
+                    <MudTd>
+                        @switch (context.Status)
+                        {
+                            case Domain.Enums.SlotStatus.Available:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.CheckCircle">Available</MudChip>
+                                break;
+                            case Domain.Enums.SlotStatus.Limited:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Warning">Limited</MudChip>
+                                break;
+                            case Domain.Enums.SlotStatus.FullyBooked:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Cancel">Fully Booked</MudChip>
+                                break;
+                        }
+                    </MudTd>
+                    <MudTd Style="text-align: center;">
+                        <MudText Typo="Typo.body2" Color="@(context.AvailableSlots > 0 ? Color.Success : Color.Error)">
+                            @context.AvailableSlots
+                        </MudText>
+                    </MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" 
+                                       Size="Size.Small" 
+                                       Color="Color.Primary"
+                                       Disabled="context.AvailableSlots == 0"
+                                       OnClick="@(() => BookAppointment(context))" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+
+        <!-- Recent Appointments -->
+        <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+            <div class="d-flex justify-space-between align-center mb-4">
+                <MudText Typo="Typo.h6">Recent Appointments</MudText>
+                <MudButton Variant="Variant.Text" 
+                           Color="Color.Primary" 
+                           EndIcon="@Icons.Material.Filled.ArrowForward"
+                           OnClick="NavigateToAppointments">
+                    View All
+                </MudButton>
+            </div>
+
+
+
+            <MudTable Items="statistics.RecentAppointments" Dense="true" Hover="true">
+                <HeaderContent>
+                    <MudTh>Patient</MudTh>
+                    <MudTh>Doctor</MudTh>
+                    <MudTh>Department</MudTh>
+                    <MudTh>Date</MudTh>
+                    <MudTh>Status</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.PatientName</MudTd>
+                    <MudTd>@context.DoctorName</MudTd>
+                    <MudTd>@context.Department</MudTd>
+                    <MudTd>@context.AppointmentDate.ToString("MMM d, yyyy HH:mm")</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small" 
+                                 Color="GetStatusColor(context.Status)" 
+                                 Variant="Variant.Outlined">
+                            @context.Status
+                        </MudChip>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Error" Class="my-4">
+            Failed to load dashboard data. Please try again.
+        </MudAlert>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadDashboardData">
+            Retry
+        </MudButton>
+    }
+</MudContainer>
+
+@code {
+    private DashboardStatisticsDto? statistics;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiService.GetDashboardStatisticsAsync();
+            if (result?.Succeeded == true)
+            {
+                statistics = result.Data;
+            }
+            else
+            {
+                Snackbar.Add("Failed to load dashboard data", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private Color GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Pending" => Color.Warning,
+            "Confirmed" => Color.Info,
+            "Completed" => Color.Success,
+            "Cancelled" => Color.Error,
+            "NoShow" => Color.Default,
+            _ => Color.Default
+        };
+    }
+
+    private void BookAppointment(TimeSlotDto timeSlot)
+    {
+        NavigationManager.NavigateTo($"/appointments/new?doctorId={timeSlot.DoctorId}&timeSlotId={timeSlot.Id}");
+    }
+    private void NavigateToTimeSlots()
+    {
+        NavigationManager.NavigateTo("/timeslots");
+    }
+    private void NavigateToAppointments()
+    {
+        NavigationManager.NavigateTo("/appointments");
+    }
+    private void NavigateToNewAppointments()
+    {
+        NavigationManager.NavigateTo("/appointments/new");
+    }
+
+    private void NavigateToNewPatient()
+    {
+        NavigationManager.NavigateTo("/patients/new");
+    }
+
+    ///patients/new timeslots
+}

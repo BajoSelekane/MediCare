@@ -1,6 +1,6 @@
-using MediCore.Domain.Enums;
+using MediCare.Domain.Enums;
 
-namespace MediCore.Application.Dtos;
+namespace MediCare.Application.Dtos;
 
 public class AppointmentDto
 {

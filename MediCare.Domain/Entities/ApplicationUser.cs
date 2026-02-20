@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace MediCore.Domain.Entities;
+namespace MediCare.Domain.Entities;
 
 public class ApplicationUser : IdentityUser
 {

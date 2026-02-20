@@ -1,4 +1,4 @@
-namespace MediCore.Domain.Entities;
+namespace MediCare.Domain.Entities;
 
 public abstract class BaseEntity
 {

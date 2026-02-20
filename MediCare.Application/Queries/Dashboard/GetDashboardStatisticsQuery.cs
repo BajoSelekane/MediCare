@@ -1,11 +1,11 @@
-using MediCore.Application.Common;
-using MediCore.Application.Dtos;
-using MediCore.Domain.Entities;
-using MediCore.Domain.Enums;
-using MediCore.Domain.Interfaces;
+using MediCare.Application.Common;
+using MediCare.Application.Dtos;
+using MediCare.Domain.Entities;
+using MediCare.Domain.Enums;
+using MediCare.Domain.Interfaces;
 using MediatR;
 
-namespace MediCore.Application.Queries.Dashboard;
+namespace MediCare.Application.Queries.Dashboard;
 
 public class GetDashboardStatisticsQuery : IRequest<Result<DashboardStatisticsDto>>
 {

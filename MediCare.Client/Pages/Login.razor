@@ -1,0 +1,139 @@
+@page "/login"
+@layout EmptyLayout
+@inject ApiService ApiService
+@inject CustomAuthStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex align-center justify-center" Style="height: 100vh;">
+    <MudPaper Elevation="4" Class="pa-8" Style="width: 100%; max-width: 450px; border-radius: 16px;">
+        <div class="d-flex flex-column align-center mb-6">
+            <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Color="Color.Primary" Size="Size.Large" Style="font-size: 64px;" />
+            <MudText Typo="Typo.h4" Class="mt-4" Style="font-weight: 600;">PHIS-MediCare</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Hospital Management System</MudText>
+        </div>
+
+        <MudForm @ref="form" @bind-IsValid="isValid">
+            <MudTextField T="string"
+                          @bind-Value="loginRequest.Email"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="Email is required"
+                          Validation="new Func<string, string?>(ValidateEmail)"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Email"
+                          Class="mb-4" />
+
+            <MudTextField T="string"
+                          @bind-Value="loginRequest.Password"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          InputType="@passwordInputType"
+                          Required="true"
+                          RequiredError="Password is required"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@passwordIcon"
+                          OnAdornmentClick="TogglePasswordVisibility"
+                          Class="mb-4" />
+
+            <MudCheckBox T="bool"
+                         @bind-Checked="loginRequest.RememberMe"
+                         Label="Remember me"
+                         Color="Color.Primary"
+                         Class="mb-4" />
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Large"
+                       FullWidth="true"
+                       OnClick="HandleLogin"
+                       Disabled="!isValid || isLoading"
+                       Class="mb-4"
+                       Style="border-radius: 8px;">
+                @if (isLoading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    <span>Signing in...</span>
+                }
+                else
+                {
+                    <span>Sign In</span>
+                }
+            </MudButton>
+
+            <MudDivider Class="my-4" />
+
+            <div class="d-flex justify-center">
+                <MudText Typo="Typo.body2">
+                    Don't have an account?
+                    <MudLink Href="/register" Color="Color.Primary">Register</MudLink>
+                </MudText>
+            </div>
+        </MudForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MudForm form = null!;
+    private bool isValid;
+    private bool isLoading;
+    private LoginRequest loginRequest = new();
+    private InputType passwordInputType = InputType.Password;
+    private string passwordIcon = Icons.Material.Filled.VisibilityOff;
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return "Email is required";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return "Invalid email format";
+        return null;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        if (passwordInputType == InputType.Password)
+        {
+            passwordInputType = InputType.Text;
+            passwordIcon = Icons.Material.Filled.Visibility;
+        }
+        else
+        {
+            passwordInputType = InputType.Password;
+            passwordIcon = Icons.Material.Filled.VisibilityOff;
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        await form.Validate();
+        if (!isValid) return;
+
+        isLoading = true;
+        try
+        {
+            var response = await ApiService.LoginAsync(loginRequest);
+            
+            if (response?.Succeeded == true && !string.IsNullOrEmpty(response.Token))
+            {
+                await AuthStateProvider.MarkUserAsAuthenticated(response);
+                Snackbar.Add("Login successful!", Severity.Success);
+                NavigationManager.NavigateTo("/appointments");
+            }
+            else
+            {
+                Snackbar.Add(response?.Error ?? "Invalid email or password", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -1,4 +1,4 @@
-namespace MediCore.Application.Dtos;
+namespace MediCare.Application.Dtos;
 
 public class DoctorDto
 {

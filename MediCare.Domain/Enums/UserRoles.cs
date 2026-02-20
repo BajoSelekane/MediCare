@@ -1,4 +1,4 @@
-namespace MediCore.Domain.Enums;
+namespace MediCare.Domain.Enums;
 
 public static class UserRoles
 {

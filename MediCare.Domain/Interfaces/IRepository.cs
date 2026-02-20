@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-namespace MediCore.Domain.Interfaces;
+namespace MediCare.Domain.Interfaces;
 
 public interface IRepository<T> where T : class
 {

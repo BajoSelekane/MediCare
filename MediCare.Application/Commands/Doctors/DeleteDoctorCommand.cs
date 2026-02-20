@@ -1,9 +1,9 @@
-using MediCore.Application.Common;
-using MediCore.Domain.Entities;
-using MediCore.Domain.Interfaces;
+using MediCare.Application.Common;
+using MediCare.Domain.Entities;
+using MediCare.Domain.Interfaces;
 using MediatR;
 
-namespace MediCore.Application.Commands.Doctors;
+namespace MediCare.Application.Commands.Doctors;
 
 public class DeleteDoctorCommand : IRequest<Result>
 {

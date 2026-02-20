@@ -1,10 +1,10 @@
-using MediCore.Application.Common;
-using MediCore.Application.Dtos;
-using MediCore.Domain.Entities;
-using MediCore.Domain.Interfaces;
+using MediCare.Application.Common;
+using MediCare.Application.Dtos;
+using MediCare.Domain.Entities;
+using MediCare.Domain.Interfaces;
 using MediatR;
 
-namespace MediCore.Application.Queries.Patients;
+namespace MediCare.Application.Queries.Patients;
 
 public class GetPatientByIdQuery : IRequest<Result<PatientDto>>
 {

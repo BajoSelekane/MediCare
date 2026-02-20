@@ -1,6 +1,6 @@
-using MediCore.Domain.Enums;
+using MediCare.Domain.Enums;
 
-namespace MediCore.Domain.Entities;
+namespace MediCare.Domain.Entities;
 
 public class Appointment : BaseEntity
 {

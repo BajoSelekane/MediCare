@@ -1,4 +1,4 @@
-namespace MediCore.Application.Common;
+namespace MediCare.Application.Common;
 
 public class Result
 {
