@@ -1,1 +1,7 @@
-<Solution />
+<Solution>
+  <Project Path="MediCare.Api/MediCare.Api.csproj" />
+  <Project Path="MediCare.Application/MediCare.Application.csproj" />
+  <Project Path="MediCare.Client/MediCare.Client.Client/MediCare.ClientUI.csproj" />
+  <Project Path="MediCare.Domain/MediCare.Domain.csproj" />
+  <Project Path="MediCare.Infrastructure/MediCare.Infrastructure.csproj" />
+</Solution>
