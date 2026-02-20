@@ -14,6 +14,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Doctor> Doctors { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
     public DbSet<TimeSlot> TimeSlots { get; set; }
+    public DbSet<Clinic> Clinics { get; set; }
+    public DbSet<Reports> Reports { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
