@@ -9,11 +9,11 @@
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
     <!-- Header -->
-    <MudText Typo="Typo.h4" Class="mb-6" Style="font-weight: 600;">Dashboard</MudText>
+    <MudText Typo="Typo.h4" Class="mb-6 header-weight-600">Dashboard</MudText>
 
     @if (isLoading)
     {
-        <div class="d-flex justify-center align-center" style="height: 400px;">
+        <div class="d-flex justify-center align-center loader-height">
             <MudProgressCircular Size="Size.Large" Indeterminate="true" Color="Color.Primary" />
         </div>
     }
@@ -22,23 +22,23 @@
         <!-- Statistics Cards -->
         <MudGrid Class="mb-6">
             <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);">
+                <MudPaper Elevation="2" Class="pa-6 stat-card stat-gradient-1">
                     <div class="d-flex justify-space-between align-center">
                         <div>
-                            <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Total Patients</MudText>
-                            <MudText Typo="Typo.h3" Style="color: white; font-weight: 700;">@statistics.TotalPatients.ToString("N0")</MudText>
-                            <MudText Typo="Typo.caption" Style="color: #4ade80;">
+                            <MudText Typo="Typo.body2" Class="text-muted-white">Total Patients</MudText>
+                            <MudText Typo="Typo.h3" Class="stat-value-white">@statistics.TotalPatients.ToString("N0")</MudText>
+                            <MudText Typo="Typo.caption" Class="text-accent-green">
                                 <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Small" />
                                 +@statistics.PatientsChangePercent% from last month
                             </MudText>
                         </div>
-                        <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                        <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Inherit" Size="Size.Large" Class="icon-muted-large" />
                     </div>
                 </MudPaper>
             </MudItem>
 
             <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #0f4c3a 0%, #1a7a5e 100%);">
+                <MudPaper Elevation="2" Class="pa-6 stat-card stat-gradient-2">
                     <div class="d-flex justify-space-between align-center">
                         <div>
                             <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Appointments Today</MudText>
@@ -47,13 +47,13 @@
                                 @statistics.PendingConfirmations pending confirmation
                             </MudText>
                         </div>
-                        <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                        <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Color="Color.Inherit" Size="Size.Large" Class="icon-muted-large" />
                     </div>
                 </MudPaper>
             </MudItem>
 
             <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #5c3d0f 0%, #8a5a1a 100%);">
+                <MudPaper Elevation="2" Class="pa-6 stat-card stat-gradient-3">
                     <div class="d-flex justify-space-between align-center">
                         <div>
                             <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Available Slots</MudText>
@@ -63,13 +63,13 @@
                                 @statistics.SlotsChangePercent% from yesterday
                             </MudText>
                         </div>
-                        <MudIcon Icon="@Icons.Material.Filled.AccessTime" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                        <MudIcon Icon="@Icons.Material.Filled.AccessTime" Color="Color.Inherit" Size="Size.Large" Class="icon-muted-large" />
                     </div>
                 </MudPaper>
             </MudItem>
 
             <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px; background: linear-gradient(135deg, #3d0f5c 0%, #5a1a8a 100%);">
+                <MudPaper Elevation="2" Class="pa-6 stat-card stat-gradient-4">
                     <div class="d-flex justify-space-between align-center">
                         <div>
                             <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.7);">Doctors On Duty</MudText>
@@ -78,14 +78,14 @@
                                 @statistics.DoctorsOnLeave on leave
                             </MudText>
                         </div>
-                        <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Color="Color.Inherit" Size="Size.Large" Style="color: rgba(255,255,255,0.3); font-size: 48px;" />
+                        <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Color="Color.Inherit" Size="Size.Large" Class="icon-muted-large" />
                     </div>
                 </MudPaper>
             </MudItem>
         </MudGrid>
 
         <!-- Quick Actions -->
-        <MudPaper Elevation="2" Class="pa-4 mb-6" Style="border-radius: 12px;">
+        <MudPaper Elevation="2" Class="pa-4 mb-6 paper-rounded">
             <MudText Typo="Typo.h6" Class="mb-4">Quick Actions</MudText>
             <MudButton Variant="Variant.Filled" 
                        Color="Color.Primary" 
@@ -110,7 +110,7 @@
         </MudPaper>
 
         <!-- Today's Time Slots -->
-        <MudPaper Elevation="2" Class="pa-6 mb-6" Style="border-radius: 12px;">
+        <MudPaper Elevation="2" Class="pa-6 mb-6 paper-rounded">
             <div class="d-flex justify-space-between align-center mb-4">
                 <div>
                     <MudText Typo="Typo.h6">Today's Time Slots</MudText>
@@ -129,7 +129,7 @@
                     <MudTh>Doctor</MudTh>
                     <MudTh>Department</MudTh>
                     <MudTh>Status</MudTh>
-                    <MudTh Style="text-align: center;">Slots</MudTh>
+                    <MudTh Class="th-center">Slots</MudTh>
                     <MudTh>Actions</MudTh>
                 </HeaderContent>
                 <RowTemplate>
@@ -160,7 +160,7 @@
                                 break;
                         }
                     </MudTd>
-                    <MudTd Style="text-align: center;">
+                    <MudTd Class="td-center">
                         <MudText Typo="Typo.body2" Color="@(context.AvailableSlots > 0 ? Color.Success : Color.Error)">
                             @context.AvailableSlots
                         </MudText>

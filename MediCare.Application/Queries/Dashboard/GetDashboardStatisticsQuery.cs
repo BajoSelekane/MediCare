@@ -42,17 +42,23 @@ public class GetDashboardStatisticsQueryHandler : IRequestHandler<GetDashboardSt
             var pendingConfirmations = await _unitOfWork.Repository<Appointment>()
                 .CountAsync(a => !a.IsDeleted && a.Status == AppointmentStatus.Pending);
 
-            // Time slot statistics
+            // Time slot statistics - fetch once and compute counts in-memory to reduce DB round-trips
             var dayOfWeek = today.DayOfWeek;
-            var totalSlots = await _unitOfWork.Repository<TimeSlot>()
-                .CountAsync(ts => !ts.IsDeleted && ts.DayOfWeek == dayOfWeek && ts.IsAvailable);
-            var availableSlots = await _unitOfWork.Repository<TimeSlot>()
-                .CountAsync(ts => !ts.IsDeleted && ts.DayOfWeek == dayOfWeek && ts.IsAvailable && ts.HasAvailableSlots);
-            
-            var yesterdaySlots = await _unitOfWork.Repository<TimeSlot>()
-                .CountAsync(ts => !ts.IsDeleted && ts.DayOfWeek == yesterday.DayOfWeek && ts.IsAvailable && ts.HasAvailableSlots);
-            var slotsChangePercent = yesterdaySlots > 0 
-                ? (int)(((double)(availableSlots - yesterdaySlots) / yesterdaySlots) * 100) 
+
+            var timeSlots = await _unitOfWork.Repository<TimeSlot>().GetAllAsync();
+
+            var slotsForToday = timeSlots
+                .Where(ts => !ts.IsDeleted && ts.DayOfWeek == dayOfWeek && ts.IsAvailable)
+                .ToList();
+
+            var totalSlots = slotsForToday.Count;
+            var availableSlots = slotsForToday.Count(ts => ts.HasAvailableSlots);
+
+            var yesterdaySlots = timeSlots
+                .Count(ts => !ts.IsDeleted && ts.DayOfWeek == yesterday.DayOfWeek && ts.IsAvailable && ts.HasAvailableSlots);
+
+            var slotsChangePercent = yesterdaySlots > 0
+                ? (int)Math.Round(((double)(availableSlots - yesterdaySlots) / yesterdaySlots) * 100)
                 : 0;
 
             // Doctor statistics
@@ -62,10 +68,9 @@ public class GetDashboardStatisticsQueryHandler : IRequestHandler<GetDashboardSt
                 .CountAsync(d => !d.IsDeleted && !d.IsActive);
 
             // Get today's time slots with details
-            var timeSlots = await _unitOfWork.Repository<TimeSlot>().GetAllAsync();
             var doctors = await _unitOfWork.Repository<Doctor>().GetAllAsync();
-            
-            var todayTimeSlots = timeSlots
+
+            var todayTimeSlots = slotsForToday
                 .Where(ts => !ts.IsDeleted && ts.DayOfWeek == dayOfWeek && ts.IsAvailable)
                 .Select(ts =>
                 {

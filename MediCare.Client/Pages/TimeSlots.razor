@@ -8,11 +8,11 @@
 
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
-    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+    <MudPaper Elevation="2" Class="pa-6 paper-rounded">
         <!-- Header -->
         <div class="d-flex justify-space-between align-center mb-6">
-            <div>
-                <MudText Typo="Typo.h4" Style="font-weight: 600;">Time Slots</MudText>
+                <div>
+                <MudText Typo="Typo.h4" Class="header-weight-600">Time Slots</MudText>
                 <MudText Typo="Typo.body2" Color="Color.Secondary">Manage doctor availability</MudText>
             </div>
             <AuthorizeView Roles="Admin,Receptionist">
@@ -81,13 +81,13 @@
                       Breakpoint="Breakpoint.Sm"
                       GroupBy="@_groupDefinition">
                 <ColGroup>
-                    <col style="width: 60px;" />
+                    <col class="col-narrow" />
                     <col />
                     <col />
                     <col />
                     <col />
                     <col />
-                    <col style="width: 100px;" />
+                    <col class="col-actions" />
                 </ColGroup>
                 <HeaderContent>
                     <MudTh>Day</MudTh>
@@ -95,12 +95,12 @@
                     <MudTh>Doctor</MudTh>
                     <MudTh>Department</MudTh>
                     <MudTh>Status</MudTh>
-                    <MudTh Style="text-align: center;">Slots</MudTh>
+                    <MudTh Class="th-center">Slots</MudTh>
                     <MudTh>Actions</MudTh>
                 </HeaderContent>
                 <GroupHeaderTemplate>
                     <MudTh Class="mud-table-cell-custom-group" colspan="7">
-                        <MudText Typo="Typo.h6" Style="font-weight: 600;">@context.Key</MudText>
+                        <MudText Typo="Typo.h6" Class="header-weight-600">@context.Key</MudText>
                     </MudTh>
                 </GroupHeaderTemplate>
                 <RowTemplate>
@@ -135,7 +135,7 @@
                                 break;
                         }
                     </MudTd>
-                    <MudTd Style="text-align: center;">
+                    <MudTd Class="td-center">
                         <MudText Typo="Typo.body2" Color="@(context.AvailableSlots > 0 ? Color.Success : Color.Error)">
                             @context.BookedAppointments / @context.MaxAppointments
                         </MudText>
