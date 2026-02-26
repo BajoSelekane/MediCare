@@ -16,7 +16,7 @@ public class TimeSlotDto
     public int BookedAppointments { get; set; }
     public int AvailableSlots => MaxAppointments - BookedAppointments;
     public SlotStatus Status { get; set; }
-    public string FormattedTime => $"{StartTime:hh\\:mm} - {EndTime:hh\\:mm}";
+    public string FormattedTime => $"{DateTime.Today.Add(StartTime):hh:mm tt} - {DateTime.Today.Add(EndTime):hh:mm tt}";
 }
 
 public class CreateTimeSlotRequest

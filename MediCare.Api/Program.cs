@@ -21,6 +21,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using Microsoft.EntityFrameworkCore.Design;
+//using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -99,6 +100,7 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Add MudBlazor services
 
 
 // Add Controllers and API Explorer

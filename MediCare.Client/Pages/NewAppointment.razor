@@ -34,7 +34,7 @@
                                
                         @foreach (var patient in patients)
                         {
-                            <MudSelectItem Value="@patient.Id">
+                            <MudSelectItem T="Guid?" Value="@patient.Id">
                                 <div class="d-flex align-center">
                                     <MudAvatar Size="Size.Small" Color="Color.Primary" Class="mr-2">
                                         @patient.PatientName[0]
@@ -75,7 +75,7 @@
                                
                         @foreach (var doctor in doctors)
                         {
-                            <MudSelectItem Value="@doctor.Id">
+                            <MudSelectItem T="Guid?" Value="@doctor.Id">
                                 <div class="d-flex align-center">
                                     <MudAvatar Size="Size.Small" Color="Color.Secondary" Class="mr-2">
                                         @doctor.DoctorName.Split(' ').Last()[0]
@@ -115,11 +115,11 @@
                                         CheckMark="true">
                                 @foreach (var slot in availableTimeSlots.Where(s => s.AvailableSlots > 0))
                                 {
-                    <MudChip T="Guid" 
+                    <MudChip T="Guid?" 
                                              Value="@slot.Id" 
                                              Color="Color.Primary"
                                              Variant="Variant.Outlined"
-                                             Style="margin: 4px;">
+                                             Class="m-1">
                                         @slot.StartTime.ToString("hh\\:mm tt") - @slot.EndTime.ToString("hh\\:mm tt")
                                         <MudText Typo="Typo.caption" Class="ml-2">(@slot.AvailableSlots slots)</MudText>
                                     </MudChip>

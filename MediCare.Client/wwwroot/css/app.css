@@ -117,6 +117,12 @@ code {
 .paper-rounded { border-radius: 12px; }
 .th-center { text-align: center; }
 .td-center { text-align: center; }
+
+/* Login and general utility classes to replace inline styles */
+.full-height-vh { height: 100vh; }
+.paper-rounded-maxwidth { width: 100%; max-width: 450px; border-radius: 16px; }
+.icon-large-64 { font-size: 64px; }
+.btn-rounded-8 { border-radius: 8px; }
 .th-right { text-align: right; }
 .td-right { text-align: right; }
 .col-narrow { width: 60px; }

@@ -107,7 +107,7 @@
                     <MudTd></MudTd>
                     <MudTd>
                         <MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Class="mr-2" />
-                        @context.StartTime.ToString("hh\\:mm tt") - @context.EndTime.ToString("hh\\:mm tt")
+                        @DateTime.Today.Add(context.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(context.EndTime).ToString("hh:mm tt")
                     </MudTd>
                     <MudTd>
                         <div class="d-flex align-center">
