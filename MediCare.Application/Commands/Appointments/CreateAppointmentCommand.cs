@@ -98,7 +98,8 @@ public class CreateAppointmentCommandHandler : IRequestHandler<CreateAppointment
             }
             catch
             {
-                // Log SMS error but don't fail the appointment creation
+                Console.WriteLine("Failed to send SMS notification for appointment ID: " + appointment.Id + patient.PhoneNumber);
+                //Log SMS error but don't fail the appointment creation
             }
 
             // Return DTO

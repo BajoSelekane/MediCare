@@ -242,7 +242,7 @@ app.MapGet("/api/patients/{id:guid}", [Authorize] async (Guid id, IMediator medi
     .WithOpenApi()
     .AllowAnonymous();
 
-app.MapPost("/api/patients", [Authorize(Roles = "Admin,Receptionist")] async (CreatePatientRequest request, IMediator mediator) =>
+app.MapPost("/api/Createpatient", [Authorize(Roles = "Admin,Receptionist")] async (CreatePatientRequest request, IMediator mediator) =>
 {
     var result = await mediator.Send(new CreatePatientCommand { Request = request });
     return result.Succeeded ? Results.Created($"/api/patients/{result.Data?.Id}", result) : Results.BadRequest(result);
