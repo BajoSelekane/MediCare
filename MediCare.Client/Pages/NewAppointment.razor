@@ -120,7 +120,7 @@
                                              Color="Color.Primary"
                                              Variant="Variant.Outlined"
                                              Class="m-1">
-                                        @slot.StartTime.ToString("hh\\:mm tt") - @slot.EndTime.ToString("hh\\:mm tt")
+                                        @slot.StartTime.ToString(@"hh\\:mm tt") - @slot.EndTime.ToString(@"hh\\:mm tt")
                                         <MudText Typo="Typo.caption" Class="ml-2">(@slot.AvailableSlots slots)</MudText>
                                     </MudChip>
                                 }
