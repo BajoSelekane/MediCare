@@ -1,1 +1,7 @@
-<Solution />
+<Solution>
+  <Project Path="../../../Downloads/Kimi_Agent_WASM Mudblazor Twilio Booking (1)/MediCore/MediCore.Client/MediCare.Client.csproj" />
+  <Project Path="MediCare.Api/MediCare.Api.csproj" />
+  <Project Path="MediCare.Application/MediCare.Application.csproj" />
+  <Project Path="MediCare.Domain/MediCare.Domain.csproj" />
+  <Project Path="MediCare.Infrastructure/MediCare.Infrastructure.csproj" />
+</Solution>

@@ -1,0 +1,236 @@
+@page "/register"
+@using MediCare.Application.Dtos
+@using MediCare.Client.Services
+@layout EmptyLayout
+@inject ApiService ApiService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex align-center justify-center" Style="height: 100vh; overflow: auto;">
+    <MudPaper Elevation="4" Class="pa-8 my-8" Style="width: 100%; max-width: 500px; border-radius: 16px;">
+        <div class="d-flex flex-column align-center mb-6">
+            <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Color="Color.Primary" Size="Size.Large" Style="font-size: 64px;" />
+            <MudText Typo="Typo.h4" Class="mt-4" Style="font-weight: 600;">Create Account</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Join MediCore Hospital Management</MudText>
+        </div>
+
+        <MudForm @ref="form" @bind-IsValid="isValid">
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  @bind-Value="registerRequest.FirstName"
+                                  Label="First Name"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="First name is required" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  @bind-Value="registerRequest.LastName"
+                                  Label="Last Name"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Last name is required" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField T="string"
+                          @bind-Value="registerRequest.Email"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="Email is required"
+                          Validation="new Func<string, string?>(ValidateEmail)"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Email"
+                          Class="mt-4" />
+
+            <MudTextField T="string"
+                          @bind-Value="registerRequest.PhoneNumber"
+                          Label="Phone Number"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="Phone number is required"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Phone"
+                          Class="mt-4" />
+
+            <MudDatePicker @bind-Date="dateOfBirth"
+                           Label="Date of Birth"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           RequiredError="Date of birth is required"
+                           MaxDate="DateTime.Today.AddYears(-18)"
+                           Class="mt-4" />
+
+            <MudTextField T="string"
+                          @bind-Value="registerRequest.Password"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          InputType="@passwordInputType"
+                          Required="true"
+                          RequiredError="Password is required"
+                          Validation="new Func<string, string?>(ValidatePassword)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@passwordIcon"
+                          OnAdornmentClick="TogglePasswordVisibility"
+                          Class="mt-4" />
+
+            <MudTextField T="string"
+                          @bind-Value="registerRequest.ConfirmPassword"
+                          Label="Confirm Password"
+                          Variant="Variant.Outlined"
+                          InputType="@confirmPasswordInputType"
+                          Required="true"
+                          RequiredError="Please confirm your password"
+                          Validation="new Func<string, string?>(ValidateConfirmPassword)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@confirmPasswordIcon"
+                          OnAdornmentClick="ToggleConfirmPasswordVisibility"
+                          Class="mt-4" />
+
+            <MudSelect T="string"
+                       @bind-Value="registerRequest.Role"
+                       Label="Register As"
+                       Variant="Variant.Outlined"
+                       Class="mt-4">
+                <MudSelectItem Value="@("Patient")">Patient</MudSelectItem>
+            </MudSelect>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Large"
+                       FullWidth="true"
+                       OnClick="HandleRegister"
+                       Disabled="!isValid || isLoading"
+                       Class="mt-6"
+                       Style="border-radius: 8px;">
+                @if (isLoading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    <span>Creating account...</span>
+                }
+                else
+                {
+                    <span>Create Account</span>
+                }
+            </MudButton>
+
+            <MudDivider Class="my-4" />
+
+            <div class="d-flex justify-center">
+                <MudText Typo="Typo.body2">
+                    Already have an account?
+                    <MudLink Href="/login" Color="Color.Primary">Sign In</MudLink>
+                </MudText>
+            </div>
+        </MudForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MudForm form = null!;
+    private bool isValid;
+    private bool isLoading;
+    private RegisterRequest registerRequest = new() { Role = "Patient" };
+    private DateTime? dateOfBirth = DateTime.Today.AddYears(-25);
+
+    private InputType passwordInputType = InputType.Password;
+    private string passwordIcon = Icons.Material.Filled.VisibilityOff;
+    private InputType confirmPasswordInputType = InputType.Password;
+    private string confirmPasswordIcon = Icons.Material.Filled.VisibilityOff;
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return "Email is required";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return "Invalid email format";
+        return null;
+    }
+
+    private string? ValidatePassword(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            return "Password is required";
+        if (password.Length < 8)
+            return "Password must be at least 8 characters";
+        if (!password.Any(char.IsUpper))
+            return "Password must contain at least one uppercase letter";
+        if (!password.Any(char.IsLower))
+            return "Password must contain at least one lowercase letter";
+        if (!password.Any(char.IsDigit))
+            return "Password must contain at least one digit";
+        return null;
+    }
+
+    private string? ValidateConfirmPassword(string confirmPassword)
+    {
+        if (confirmPassword != registerRequest.Password)
+            return "Passwords do not match";
+        return null;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        if (passwordInputType == InputType.Password)
+        {
+            passwordInputType = InputType.Text;
+            passwordIcon = Icons.Material.Filled.Visibility;
+        }
+        else
+        {
+            passwordInputType = InputType.Password;
+            passwordIcon = Icons.Material.Filled.VisibilityOff;
+        }
+    }
+
+    private void ToggleConfirmPasswordVisibility()
+    {
+        if (confirmPasswordInputType == InputType.Password)
+        {
+            confirmPasswordInputType = InputType.Text;
+            confirmPasswordIcon = Icons.Material.Filled.Visibility;
+        }
+        else
+        {
+            confirmPasswordInputType = InputType.Password;
+            confirmPasswordIcon = Icons.Material.Filled.VisibilityOff;
+        }
+    }
+
+    private async Task HandleRegister()
+    {
+        await form.Validate();
+        if (!isValid || !dateOfBirth.HasValue) return;
+
+        registerRequest.DateOfBirth = dateOfBirth.Value;
+
+        isLoading = true;
+        try
+        {
+            var response = await ApiService.RegisterAsync(registerRequest);
+            
+            if (response?.Succeeded == true)
+            {
+                Snackbar.Add("Account created successfully! Please sign in.", Severity.Success);
+                NavigationManager.NavigateTo("/login");
+            }
+            else
+            {
+                var errorMessage = response?.Error ?? 
+                    (response?.Errors != null ? string.Join(", ", response.Errors) : "Registration failed");
+                Snackbar.Add(errorMessage, Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
