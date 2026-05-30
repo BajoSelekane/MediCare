@@ -1,0 +1,248 @@
+@page "/doctors"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+        <!-- Header -->
+        <div class="d-flex justify-space-between align-center mb-6">
+            <div>
+                <MudText Typo="Typo.h4" Style="font-weight: 600;">Doctors</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Manage doctor profiles</MudText>
+            </div>
+                    <AuthorizeView Roles="Admin">
+                <Authorized>
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               StartIcon="@Icons.Material.Filled.PersonAdd"
+                               OnClick="@NavigateToNewDoctor">
+                        Add Doctor
+                    </MudButton>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+
+        <!-- Filters -->
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="searchTerm"
+                              Label="Search doctors..."
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              DebounceInterval="500"
+                              OnDebounceIntervalElapsed="SearchDoctors"
+                              Clearable="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudSelect T="string" 
+                           @bind-Value="selectedSpecialty"
+                           @bind-Value:after="SearchDoctors"
+                           Label="Specialty"
+                           Variant="Variant.Outlined"
+                           Clearable="true">
+                    @foreach (var specialty in specialties)
+                    {
+                        <MudSelectItem Value="@specialty">@specialty</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <!-- Doctors Grid -->
+        @if (isLoading)
+        {
+            <div class="d-flex justify-center py-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            </div>
+        }
+        else
+        {
+            <MudGrid>
+                @foreach (var doctor in doctors)
+                {
+                    <MudItem xs="12" sm="6" md="4" lg="3">
+                        <MudCard Elevation="2" Style="border-radius: 12px; height: 100%;">
+                            <MudCardHeader>
+                                <CardHeaderAvatar>
+                                    <MudAvatar Size="Size.Large" Color="Color.Secondary">
+                                        @doctor.DoctorName.Split(' ').Last()[0]
+                                    </MudAvatar>
+                                </CardHeaderAvatar>
+                                <CardHeaderContent>
+                                    <MudText Typo="Typo.h6">@doctor.DoctorName</MudText>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@doctor.Specialty</MudText>
+                                </CardHeaderContent>
+                                <CardHeaderActions>
+                                    @if (doctor.IsActive)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Circle" 
+                                                       Color="Color.Success" 
+                                                       Size="Size.Small"
+                                                       Title="Active" />
+                                    }
+                                    else
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Circle" 
+                                                       Color="Color.Error" 
+                                                       Size="Size.Small"
+                                                       Title="Inactive" />
+                                    }
+                                </CardHeaderActions>
+                            </MudCardHeader>
+                            <MudCardContent>
+                                <div class="d-flex align-center mb-2">
+                                    <MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small" Color="Color.Secondary" Class="mr-2" />
+                                    <MudText Typo="Typo.body2">@doctor.Email</MudText>
+                                </div>
+                                @if (!string.IsNullOrEmpty(doctor.PhoneNumber))
+                                {
+                                    <div class="d-flex align-center mb-2">
+                                        <MudIcon Icon="@Icons.Material.Filled.Phone" Size="Size.Small" Color="Color.Secondary" Class="mr-2" />
+                                        <MudText Typo="Typo.body2">@doctor.PhoneNumber</MudText>
+                                    </div>
+                                }
+                                <MudDivider Class="my-2" />
+                                <div class="d-flex justify-space-between">
+                                    <div class="text-center">
+                                        <MudText Typo="Typo.h6" Color="Color.Primary">@doctor.TotalAppointments</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">Total</MudText>
+                                    </div>
+                                    <div class="text-center">
+                                        <MudText Typo="Typo.h6" Color="Color.Success">@doctor.TodayAppointments</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">Today</MudText>
+                                    </div>
+                                </div>
+                            </MudCardContent>
+                            <MudCardActions>
+                                <MudButton Variant="Variant.Text" 
+                                           Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.Visibility"
+                                           OnClick="@(()=> ViewDoctor(doctor))">
+                                    View
+                                </MudButton>
+                                <AuthorizeView Roles="Admin">
+                                    <Authorized>
+                                        <MudButton Variant="Variant.Text" 
+                                                   Color="Color.Secondary"
+                                                   StartIcon="@Icons.Material.Filled.Edit"
+                                                   OnClick="@(()=> EditDoctor(doctor))">
+                                            Edit
+                                        </MudButton>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                                       Color="Color.Error"
+                                                       OnClick="@(()=> DeleteDoctor(doctor))" />
+                                    </Authorized>
+                                </AuthorizeView>
+                            </MudCardActions>
+                        </MudCard>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private List<DoctorDto> doctors = new();
+    private bool isLoading = true;
+    private string? searchTerm;
+    private string? selectedSpecialty;
+
+    private List<string> specialties = new()
+    {
+        "Cardiology",
+        "Neurology",
+        "Pediatrics",
+        "Orthopedics",
+        "Dermatology",
+        "General Medicine"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDoctors();
+    }
+
+    private async Task LoadDoctors()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiService.GetDoctorsAsync(searchTerm, selectedSpecialty, true);
+            if (result?.Succeeded == true)
+            {
+                doctors = result.Data ?? new List<DoctorDto>();
+            }
+            else
+            {
+                Snackbar.Add("Failed to load doctors", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchDoctors()
+    {
+        await LoadDoctors();
+    }
+
+    private void ViewDoctor(DoctorDto doctor)
+    {
+        NavigationManager.NavigateTo($"/doctors/{doctor.Id}");
+    }
+    private void AddDoctor(DoctorDto doctor)
+    {
+        NavigationManager.NavigateTo($"/doctors/new");
+    }
+    private void NavigateToNewDoctor()
+    {
+        NavigationManager.NavigateTo("/doctors/new");
+    }
+    private void EditDoctor(DoctorDto doctor)
+    {
+        NavigationManager.NavigateTo($"/doctors/{doctor.Id}/edit");
+    }
+
+    private async Task DeleteDoctor(DoctorDto doctor)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete {doctor.DoctorName}?",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (result == true)
+        {
+            try
+            {
+                var deleteResult = await ApiService.DeleteDoctorAsync(doctor.Id);
+                if (deleteResult?.Succeeded == true)
+                {
+                    Snackbar.Add("Doctor deleted successfully", Severity.Success);
+                    await LoadDoctors();
+                }
+                else
+                {
+                    Snackbar.Add(deleteResult?.Message ?? "Failed to delete doctor", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}
