@@ -1,0 +1,50 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.32502.362
+MinimumVisualStudioVersion = 10.0.40219.1
+
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediCare.Api", "MediCare.Api\MediCare.Api.csproj", "{D4F2A1B8-1234-4C2A-9C4B-111111111111}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediCare.Application", "MediCare.Application\MediCare.Application.csproj", "{D4F2A1B8-1234-4C2A-9C4B-222222222222}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediCare.Domain", "MediCare.Domain\MediCare.Domain.csproj", "{D4F2A1B8-1234-4C2A-9C4B-333333333333}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediCare.Infrastructure", "MediCare.Infrastructure\MediCare.Infrastructure.csproj", "{D4F2A1B8-1234-4C2A-9C4B-444444444444}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediCare.Client", "MediCare.Client\MediCare.Client.csproj", "{D4F2A1B8-1234-4C2A-9C4B-555555555555}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D4F2A1B8-1234-4C2A-9C4B-111111111111}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-111111111111}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-111111111111}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-111111111111}.Release|Any CPU.Build.0 = Release|Any CPU
+
+		{D4F2A1B8-1234-4C2A-9C4B-222222222222}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
+
+		{D4F2A1B8-1234-4C2A-9C4B-333333333333}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-333333333333}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-333333333333}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-333333333333}.Release|Any CPU.Build.0 = Release|Any CPU
+
+		{D4F2A1B8-1234-4C2A-9C4B-444444444444}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-444444444444}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-444444444444}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-444444444444}.Release|Any CPU.Build.0 = Release|Any CPU
+
+		{D4F2A1B8-1234-4C2A-9C4B-555555555555}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-555555555555}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-555555555555}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D4F2A1B8-1234-4C2A-9C4B-555555555555}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

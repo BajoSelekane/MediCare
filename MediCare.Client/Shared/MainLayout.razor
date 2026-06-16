@@ -1,0 +1,188 @@
+@inherits LayoutComponentBase
+@inject CustomAuthStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<MudThemeProvider Theme="darkTheme" @bind-IsDarkMode="isDarkMode" />
+<MudDialogProvider />
+<MudPopoverProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <!-- App Bar -->
+    <MudAppBar Elevation="1" Style="background: linear-gradient(90deg, #1e3a5f 0%, #0d2137 100%);">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" 
+                       Color="Color.Inherit" 
+                       Edge="Edge.Start" 
+                       OnClick="ToggleDrawer" />
+        <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Class="ml-4 mr-2" Size="Size.Medium" />
+        <MudText Typo="Typo.h6" Class="mr-2" Style="font-weight: 600;">PHCIS-App</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Inherit" Style="opacity: 0.7;">Hospital Management System</MudText>
+        
+        <MudSpacer />
+        
+        <!-- Search -->
+        <MudTextField T="string"
+                      Placeholder="Search..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Class="mx-4"
+                      Style="max-width: 300px;"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense" />
+        
+        <!-- Notifications -->
+        <MudBadge Content="3" Color="Color.Error" Overlap="true" Class="mx-2">
+            <MudIconButton Icon="@Icons.Material.Filled.Notifications" Color="Color.Inherit" />
+        </MudBadge>
+        
+        <!-- Settings -->
+        <MudIconButton Icon="@Icons.Material.Filled.Settings" Color="Color.Inherit" Class="mx-2" />
+        
+        <!-- User Menu -->
+        <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <MudAvatar Color="Color.Primary" Class="ml-2 cursor-pointer">
+                    @(userName?.Length > 0 ? userName[0].ToString().ToUpper() : "U")
+                </MudAvatar>
+            </ActivatorContent>
+            <ChildContent>
+                <MudText Class="px-4 py-2" Typo="Typo.body2">@userName</MudText>
+                <MudDivider />
+                <MudMenuItem OnClick="GoToProfile">
+                    <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Class="mr-2" />
+                    Profile
+                </MudMenuItem>
+                <MudMenuItem OnClick="ToggleTheme">
+                    <MudIcon Icon="@themeIcon" Size="Size.Small" Class="mr-2" />
+                    @themeText
+                </MudMenuItem>
+                <MudDivider />
+                <MudMenuItem OnClick="Logout">
+                    <MudIcon Icon="@Icons.Material.Filled.Logout" Size="Size.Small" Class="mr-2" />
+                    Logout
+                </MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </MudAppBar>
+
+    <!-- Navigation Drawer -->
+    <MudDrawer @bind-Open="drawerOpen" 
+               ClipMode="DrawerClipMode.Always" 
+               Elevation="2"
+               Style="background: #0d2137;">
+        <MudDrawerHeader Class="d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Color="Color.Primary" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Class="ml-2" Style="font-weight: 600;">PHCIS</MudText>
+        </MudDrawerHeader>
+        
+        <MudNavMenu>
+            <MudNavLink Href="/" 
+                        Match="NavLinkMatch.All" 
+                        Icon="@Icons.Material.Filled.Dashboard"
+                        IconColor="Color.Primary">
+                Dashboard
+            </MudNavLink>
+            
+            <MudNavLink Href="/appointments" 
+                        Icon="@Icons.Material.Filled.CalendarToday"
+                        IconColor="Color.Primary">
+                Appointments
+            </MudNavLink>
+            
+            <MudNavLink Href="/patients" 
+                        Icon="@Icons.Material.Filled.People"
+                        IconColor="Color.Primary">
+                Patients
+            </MudNavLink>
+            
+            <MudNavLink Href="/doctors" 
+                        Icon="@Icons.Material.Filled.MedicalServices"
+                        IconColor="Color.Primary">
+                Doctors
+            </MudNavLink>
+            
+            <MudNavLink Href="/timeslots" 
+                        Icon="@Icons.Material.Filled.Schedule"
+                        IconColor="Color.Primary">
+                Time Slots
+            </MudNavLink>
+            
+            <MudDivider Class="my-2" />
+            
+            <MudNavLink Href="/reports" 
+                        Icon="@Icons.Material.Filled.Assessment"
+                        IconColor="Color.Primary">
+                Reports
+            </MudNavLink>
+            
+            <MudNavLink Href="/settings" 
+                        Icon="@Icons.Material.Filled.Settings"
+                        IconColor="Color.Primary">
+                Settings
+            </MudNavLink>
+        </MudNavMenu>
+    </MudDrawer>
+
+    <!-- Main Content -->
+    <MudMainContent Style="background: #0a1929; min-height: 100vh;">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool drawerOpen = true;
+    private bool isDarkMode = true;
+    private string? userName;
+    private string themeIcon => isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode;
+    private string themeText => isDarkMode ? "Light Mode" : "Dark Mode";
+
+    private MudTheme darkTheme = new MudTheme
+    {
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#2d5a87",
+            Secondary = "#1e3a5f",
+            Background = "#0a1929",
+            Surface = "#132f4c",
+            AppbarBackground = "#0d2137",
+            DrawerBackground = "#0d2137",
+            TextPrimary = "#ffffff",
+            TextSecondary = "#b0b8c4",
+            Success = "#4ade80",
+            Warning = "#fbbf24",
+            Error = "#f87171",
+            Info = "#60a5fa"
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthStateProvider.GetCurrentUserAsync();
+        userName = user?.FullName ?? "User";
+    }
+
+    private void ToggleDrawer()
+    {
+        drawerOpen = !drawerOpen;
+    }
+
+    private void ToggleTheme()
+    {
+        isDarkMode = !isDarkMode;
+    }
+
+    private void GoToProfile()
+    {
+        NavigationManager.NavigateTo("/profile");
+    }
+
+    private async Task Logout()
+    {
+        await AuthStateProvider.MarkUserAsLoggedOut();
+        Snackbar.Add("Logged out successfully", Severity.Success);
+        NavigationManager.NavigateTo("/login");
+    }
+}

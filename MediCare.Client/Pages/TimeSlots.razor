@@ -1,0 +1,397 @@
+@page "/timeslots"
+@using MediCare.Application.Dtos
+@using MediCare.Client.Services
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-6 paper-rounded">
+        <!-- Header -->
+        <div class="d-flex justify-space-between align-center mb-6">
+                <div>
+                <MudText Typo="Typo.h4" Class="header-weight-600">Time Slots</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Manage doctor availability</MudText>
+            </div>
+            <AuthorizeView Roles="Admin,Receptionist">
+                <Authorized>
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="OpenCreateDialog">
+                        Add Time Slot
+                    </MudButton>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+
+        <!-- Filters -->
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="Guid?" 
+                           @bind-Value="selectedDoctorId" 
+                           Label="Doctor" 
+                           Variant="Variant.Outlined"
+                           Clearable="true">
+                    @foreach (var doctor in doctors)
+                    {
+                        <MudSelectItem Value="@doctor.Id">@doctor.DoctorName</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="DayOfWeek?" 
+                           @bind-Value="selectedDayOfWeek" 
+                           Label="Day of Week" 
+                           Variant="Variant.Outlined"
+                           Clearable="true">
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Monday">Monday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Tuesday">Tuesday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Wednesday">Wednesday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Thursday">Thursday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Friday">Friday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Saturday">Saturday</MudSelectItem>
+                    <MudSelectItem T="DayOfWeek?" Value="DayOfWeek.Sunday">Sunday</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudCheckBox T="bool" 
+                             @bind-Checked="onlyAvailable" 
+                             @bind-Checked:after="OnFilterChanged"
+                             Label="Only Available"
+                             Color="Color.Primary" />
+            </MudItem>
+        </MudGrid>
+
+        <!-- Time Slots Table -->
+        @if (isLoading)
+        {
+            <div class="d-flex justify-center py-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            </div>
+        }
+        else
+        {
+            <MudTable Items="timeSlots" 
+                      Dense="true" 
+                      Hover="true" 
+                      Striped="true"
+                      Breakpoint="Breakpoint.Sm"
+                      GroupBy="@_groupDefinition">
+                <ColGroup>
+                    <col class="col-narrow" />
+                    <col />
+                    <col />
+                    <col />
+                    <col />
+                    <col />
+                    <col class="col-actions" />
+                </ColGroup>
+                <HeaderContent>
+                    <MudTh>Day</MudTh>
+                    <MudTh>Time</MudTh>
+                    <MudTh>Doctor</MudTh>
+                    <MudTh>Department</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="th-center">Slots</MudTh>
+                    <MudTh>Actions</MudTh>
+                </HeaderContent>
+                <GroupHeaderTemplate>
+                    <MudTh Class="mud-table-cell-custom-group" colspan="7">
+                        <MudText Typo="Typo.h6" Class="header-weight-600">@context.Key</MudText>
+                    </MudTh>
+                </GroupHeaderTemplate>
+                <RowTemplate>
+                    <MudTd></MudTd>
+                    <MudTd>
+                        <MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Class="mr-2" />
+                        @DateTime.Today.Add(context.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(context.EndTime).ToString("hh:mm tt")
+                    </MudTd>
+                    <MudTd>
+                        <div class="d-flex align-center">
+                            <MudAvatar Size="Size.Small" Color="Color.Secondary" Class="mr-2">
+                                @context.DoctorName.Split(' ').Last()[0]
+                            </MudAvatar>
+                            @context.DoctorName
+                        </div>
+                    </MudTd>
+                    <MudTd>@context.DoctorSpecialty</MudTd>
+                    <MudTd>
+                        @switch (context.Status)
+                        {
+                            case Domain.Enums.SlotStatus.Available:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.CheckCircle">Available</MudChip>
+                                break;
+                            case Domain.Enums.SlotStatus.Limited:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Warning">Limited</MudChip>
+                                break;
+                            case Domain.Enums.SlotStatus.FullyBooked:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Cancel">Fully Booked</MudChip>
+                                break;
+                            case Domain.Enums.SlotStatus.Unavailable:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Default">Unavailable</MudChip>
+                                break;
+                        }
+                    </MudTd>
+                    <MudTd Class="td-center">
+                        <MudText Typo="Typo.body2" Color="@(context.AvailableSlots > 0 ? Color.Success : Color.Error)">
+                            @context.BookedAppointments / @context.MaxAppointments
+                        </MudText>
+                    </MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" 
+                                       Size="Size.Small" 
+                                       Color="Color.Primary"
+                                       Disabled="context.AvailableSlots == 0"
+                                       OnClick="() => BookAppointment(context)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+</MudContainer>
+
+<!-- Create Time Slot Dialog -->
+<MudDialog @bind-IsVisible="createDialogOpen" MaxWidth="MaxWidth.Small">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Add Time Slot</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="form" @bind-IsValid="isValid">
+            <MudSelect T="Guid?" 
+                       @bind-Value="newTimeSlot.DoctorId" 
+                       Label="Doctor *" 
+                       Variant="Variant.Outlined"
+                       Required="true"
+                       RequiredError="Please select a doctor"
+                       Class="mb-4">
+                @foreach (var doctor in doctors)
+                {
+                    <MudSelectItem Value="@doctor.Id">@doctor.DoctorName - @doctor.Specialty</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="DayOfWeek?" 
+                       @bind-Value="newTimeSlot.DayOfWeek" 
+                       Label="Day of Week *" 
+                       Variant="Variant.Outlined"
+                       Required="true"
+                       RequiredError="Please select a day"
+                       Class="mb-4">
+                <MudSelectItem Value="@DayOfWeek.Monday">Monday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Tuesday">Tuesday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Wednesday">Wednesday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Thursday">Thursday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Friday">Friday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Saturday">Saturday</MudSelectItem>
+                <MudSelectItem Value="@DayOfWeek.Sunday">Sunday</MudSelectItem>
+            </MudSelect>
+
+            <MudGrid>
+                <MudItem xs="6">
+                    <MudTimePicker @bind-Time="newTimeSlot.StartTime" 
+                                   Label="Start Time *" 
+                                   Variant="Variant.Outlined"
+                                   Required="true" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTimePicker @bind-Time="newTimeSlot.EndTime" 
+                                   Label="End Time *" 
+                                   Variant="Variant.Outlined"
+                                   Required="true" />
+                </MudItem>
+            </MudGrid>
+
+            <MudNumericField T="int"
+                             @bind-Value="newTimeSlot.MaxAppointments"
+                             Label="Max Appointments"
+                             Variant="Variant.Outlined"
+                             Min="1"
+                             Max="20"
+                             Class="mt-4" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="() => createDialogOpen = false">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" 
+                   Color="Color.Primary" 
+                   OnClick="CreateTimeSlot"
+                   Disabled="!isValid">
+            Create
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<TimeSlotDto> timeSlots = new();
+    private List<DoctorDto> doctors = new();
+    private bool isLoading = true;
+
+    private Guid? _selectedDoctorId;
+    private DayOfWeek? _selectedDayOfWeek;
+    private bool _onlyAvailable = false;
+
+    private Guid? selectedDoctorId
+    {
+        get => _selectedDoctorId;
+        set
+        {
+            if (_selectedDoctorId != value)
+            {
+                _selectedDoctorId = value;
+                _ = OnFilterChanged();
+            }
+        }
+    }
+
+    private DayOfWeek? selectedDayOfWeek
+    {
+        get => _selectedDayOfWeek;
+        set
+        {
+            if (_selectedDayOfWeek != value)
+            {
+                _selectedDayOfWeek = value;
+                _ = OnFilterChanged();
+            }
+        }
+    }
+
+    private bool onlyAvailable
+    {
+        get => _onlyAvailable;
+        set
+        {
+            if (_onlyAvailable != value)
+            {
+                _onlyAvailable = value;
+                _ = OnFilterChanged();
+            }
+        }
+    }
+
+    private bool createDialogOpen;
+    private MudForm form = null!;
+    private bool isValid;
+    private CreateTimeSlotRequest newTimeSlot = new();
+
+    private TableGroupDefinition<TimeSlotDto> _groupDefinition = new()
+    {
+        GroupName = "Day",
+        Indentation = false,
+        Expandable = true,
+        Selector = (e) => e.DayOfWeek.ToString()
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDoctors();
+        await LoadTimeSlots();
+    }
+
+    private async Task LoadDoctors()
+    {
+        try
+        {
+            var result = await ApiService.GetDoctorsAsync(onlyActive: true);
+            if (result?.Succeeded == true)
+            {
+                doctors = result.Data ?? new List<DoctorDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading doctors: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadTimeSlots()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiService.GetTimeSlotsAsync(
+                doctorId: selectedDoctorId,
+                dayOfWeek: selectedDayOfWeek,
+                onlyAvailable: onlyAvailable);
+
+            if (result?.Succeeded == true)
+            {
+                timeSlots = result.Data ?? new List<TimeSlotDto>();
+            }
+            else
+            {
+                Snackbar.Add("Failed to load time slots", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnFilterChanged()
+    {
+        await LoadTimeSlots();
+    }
+
+    private void OpenCreateDialog()
+    {
+        newTimeSlot = new CreateTimeSlotRequest
+        {
+            MaxAppointments = 4,
+            StartTime = TimeSpan.FromHours(9),
+            EndTime = TimeSpan.FromHours(10)
+        };
+        createDialogOpen = true;
+    }
+
+    private async Task CreateTimeSlot()
+    {
+        await form.Validate();
+        if (!isValid || !newTimeSlot.DoctorId.HasValue || !newTimeSlot.DayOfWeek.HasValue || 
+            !newTimeSlot.StartTime.HasValue || !newTimeSlot.EndTime.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            var request = new CreateTimeSlotRequest
+            {
+                DoctorId = newTimeSlot.DoctorId,
+                DayOfWeek = newTimeSlot.DayOfWeek,
+                StartTime = newTimeSlot.StartTime,
+                EndTime = newTimeSlot.EndTime,
+                MaxAppointments = newTimeSlot.MaxAppointments
+            };
+
+            var result = await ApiService.CreateTimeSlotAsync(request);
+            if (result?.Succeeded == true)
+            {
+                Snackbar.Add("Time slot created successfully", Severity.Success);
+                createDialogOpen = false;
+                await LoadTimeSlots();
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "Failed to create time slot", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void BookAppointment(TimeSlotDto timeSlot)
+    {
+        NavigationManager.NavigateTo($"/appointments/new?doctorId={timeSlot.DoctorId}&timeSlotId={timeSlot.Id}");
+    }
+}

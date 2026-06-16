@@ -1,0 +1,364 @@
+@page "/appointments/new"
+@using MediCare.Application.Dtos
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+        <!-- Header -->
+        <div class="d-flex align-center mb-6">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" 
+                           Color="Color.Primary"
+                           OnClick="NavigateToAppointments"
+                           Class="mr-4" />
+            <div>
+                <MudText Typo="Typo.h4" Style="font-weight: 600;">New Appointment</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Book a new patient appointment</MudText>
+            </div>
+        </div>
+
+        <MudForm @ref="form" @bind-IsValid="isValid">
+            <MudGrid>
+                <!-- Patient Selection -->
+                <MudItem xs="12">
+                    <MudSelect T="Guid?" 
+                               @bind-Value="selectedPatientId" 
+                               @bind-Value:after="@(()=> OnPatientSelected(selectedPatientId))"
+                               Label="Select Patient *" 
+                               Variant="Variant.Outlined"
+                               Required="true"
+                               RequiredError="Please select a patient">
+                               
+                        @foreach (var patient in patients)
+                        {
+                            <MudSelectItem T="Guid?" Value="@patient.Id">
+                                <div class="d-flex align-center">
+                                    <MudAvatar Size="Size.Small" Color="Color.Primary" Class="mr-2">
+                                        @patient.PatientName[0]
+                                    </MudAvatar>
+                                    <div>
+                                        <MudText Typo="Typo.body2">@patient.PatientName</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@patient.PhoneNumber</MudText>
+                                    </div>
+                                </div>
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @if (selectedPatientId.HasValue)
+                {
+                    <MudItem xs="12">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            <div class="d-flex">
+                                <MudText Typo="Typo.body2"><strong>ID:</strong> @selectedPatient?.IDNumber</MudText>
+                                <MudText Typo="Typo.body2" Class="ml-4"><strong>Email:</strong> @selectedPatient?.Email</MudText>
+                            </div>
+                        </MudAlert>
+                    </MudItem>
+                }
+
+                <!-- Doctor Selection -->
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="Guid?" 
+                               @bind-Value="selectedDoctorId" 
+                               @bind-Value:after="@(()=> _ = OnDoctorSelected(selectedDoctorId))"
+                               ValueExpression="()=> selectedDoctorId"
+                               Label="Select Doctor *" 
+                               Variant="Variant.Outlined"
+                               Required="true"
+                               RequiredError="Please select a doctor">
+                                
+                               
+                        @foreach (var doctor in doctors)
+                        {
+                            <MudSelectItem T="Guid?" Value="@doctor.Id">
+                                <div class="d-flex align-center">
+                                    <MudAvatar Size="Size.Small" Color="Color.Secondary" Class="mr-2">
+                                        @doctor.DoctorName.Split(' ').Last()[0]
+                                    </MudAvatar>
+                                    <div>
+                                        <MudText Typo="Typo.body2">@doctor.DoctorName</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@doctor.Specialty</MudText>
+                                    </div>
+                                </div>
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <!-- Date Selection -->
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="appointmentDate" 
+                                   @bind-Date:after="@(()=> _ = OnDateChanged(appointmentDate))"
+                                   Label="Appointment Date *" 
+                                   Variant="Variant.Outlined"
+                                   Required="true"
+                                   RequiredError="Please select a date"
+                                   MinDate="DateTime.Today"/>
+                                
+                </MudItem>
+
+                <!-- Time Slot Selection -->
+                @if (selectedDoctorId.HasValue && appointmentDate.HasValue)
+                {
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.subtitle2" Class="mb-2">Available Time Slots</MudText>
+                        @if (availableTimeSlots.Any())
+                        {
+                            <MudChipSet T="Guid?" 
+                                        @bind-SelectedValue="selectedTimeSlotId"
+                                        SelectionMode="SelectionMode.SingleSelection"
+                                        CheckMark="true">
+                                @foreach (var slot in availableTimeSlots.Where(s => s.AvailableSlots > 0))
+                                {
+                    <MudChip T="Guid?" 
+                                             Value="@slot.Id" 
+                                             Color="Color.Primary"
+                                             Variant="Variant.Outlined"
+                                             Class="m-1">
+                                        @slot.StartTime.ToString(@"hh\\:mm tt") - @slot.EndTime.ToString(@"hh\\:mm tt")
+                                        <MudText Typo="Typo.caption" Class="ml-2">(@slot.AvailableSlots slots)</MudText>
+                                    </MudChip>
+                                }
+                            </MudChipSet>
+                        }
+                        else
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true">
+                                No available time slots for the selected doctor and date.
+                            </MudAlert>
+                        }
+                    </MudItem>
+                }
+
+                <!-- Phone Number -->
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  @bind-Value="request.PhoneNumber"
+                                  Label="Contact Phone *"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Phone number is required"
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Phone" />
+                </MudItem>
+
+                <!-- Description -->
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  @bind-Value="request.AppointmentDescription"
+                                  Label="Appointment Description"
+                                  Variant="Variant.Outlined"
+                                  Lines="3"
+                                  Placeholder="Enter any symptoms or reason for the appointment..." />
+                </MudItem>
+
+                <!-- Notes -->
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  @bind-Value="request.Notes"
+                                  Label="Additional Notes"
+                                  Variant="Variant.Outlined"
+                                  Lines="2"
+                                  Placeholder="Any additional notes for the doctor..." />
+                </MudItem>
+            </MudGrid>
+
+            <!-- Actions -->
+            <div class="d-flex justify-end mt-6">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           OnClick="NavigateToAppointments"
+                           Class="mr-2">
+                    Cancel
+                </MudButton>
+                <MudButton Variant="Variant.Filled" 
+                           Color="Color.Primary"
+                           OnClick="SubmitAppointment"
+                           Disabled="!isValid || isLoading || !selectedTimeSlotId.HasValue">
+                    @if (isLoading)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        <span>Booking...</span>
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.Check" Class="mr-2" />
+                        <span>Book Appointment</span>
+                    }
+                </MudButton>
+            </div>
+        </MudForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public Guid? DoctorId { get; set; }
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public Guid? TimeSlotId { get; set; }
+
+    private MudForm form = null!;
+    private bool isValid;
+    private bool isLoading;
+
+    private CreateAppointmentRequest request = new();
+    private List<PatientDto> patients = new();
+    private List<DoctorDto> doctors = new();
+    private List<TimeSlotDto> availableTimeSlots = new();
+
+    private Guid? selectedPatientId;
+    private Guid? selectedDoctorId;
+    private DateTime? appointmentDate = DateTime.Today;
+    private Guid? selectedTimeSlotId;
+    private PatientDto? selectedPatient;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPatients();
+        await LoadDoctors();
+
+        // Pre-select from query parameters
+        if (DoctorId.HasValue)
+        {
+            selectedDoctorId = DoctorId;
+        }
+        if (TimeSlotId.HasValue)
+        {
+            selectedTimeSlotId = TimeSlotId;
+        }
+
+        if (selectedDoctorId.HasValue && appointmentDate.HasValue)
+        {
+            await LoadTimeSlots();
+        }
+    }
+
+    private async Task LoadPatients()
+    {
+        try
+        {
+            var result = await ApiService.GetPatientsAsync();
+            if (result?.Succeeded == true)
+            {
+                patients = result.Data ?? new List<PatientDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading patients: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadDoctors()
+    {
+        try
+        {
+            var result = await ApiService.GetDoctorsAsync(onlyActive: true);
+            if (result?.Succeeded == true)
+            {
+                doctors = result.Data ?? new List<DoctorDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading doctors: {ex.Message}", Severity.Error);
+        }
+    }
+    private void NavigateToAppointments()
+    {
+        NavigationManager.NavigateTo("/appointments");
+    }
+
+    private async Task LoadTimeSlots()
+    {
+        if (!selectedDoctorId.HasValue || !appointmentDate.HasValue) return;
+
+        try
+        {
+            var result = await ApiService.GetTimeSlotsAsync(
+                doctorId: selectedDoctorId,
+                date: appointmentDate,
+                onlyAvailable: true);
+
+            if (result?.Succeeded == true)
+            {
+                availableTimeSlots = result.Data ?? new List<TimeSlotDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading time slots: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void OnPatientSelected(Guid? patientId)
+    {
+        selectedPatientId = patientId;
+        selectedPatient = patients.FirstOrDefault(p => p.Id == patientId);
+        if (selectedPatient != null)
+        {
+            request.PhoneNumber = selectedPatient.PhoneNumber;
+        }
+    }
+
+    private async Task OnDoctorSelected(Guid? doctorId)
+    {
+        selectedDoctorId = doctorId;
+        selectedTimeSlotId = null;
+        await LoadTimeSlots();
+    }
+
+    private async Task OnDateChanged(DateTime? date)
+    {
+        appointmentDate = date;
+        selectedTimeSlotId = null;
+        await LoadTimeSlots();
+    }
+    
+
+    private async Task SubmitAppointment()
+    {
+        await form.Validate();
+        if (!isValid || !selectedPatientId.HasValue || !selectedDoctorId.HasValue || !selectedTimeSlotId.HasValue || !appointmentDate.HasValue)
+        {
+            Snackbar.Add("Please fill in all required fields", Severity.Warning);
+            return;
+        }
+
+        isLoading = true;
+        try
+        {
+            request.PatientId = selectedPatientId.Value;
+            request.DoctorId = selectedDoctorId.Value;
+            request.TimeSlotId = selectedTimeSlotId.Value;
+            request.AppointmentDate = appointmentDate.Value;
+
+            var result = await ApiService.CreateAppointmentAsync(request);
+            if (result?.Succeeded == true)
+            {
+                Snackbar.Add("Appointment booked successfully!", Severity.Success);
+                NavigationManager.NavigateTo("/appointments");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "Failed to book appointment", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
