@@ -1,0 +1,59 @@
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <NotAuthorized>
+                    @if (!context.User.Identity?.IsAuthenticated ?? true)
+                    {
+                        <RedirectToLogin />
+                    }
+                    else
+                    {
+                        <MudContainer MaxWidth="MaxWidth.Small" Class="mt-16">
+                            <MudPaper Elevation="2" Class="pa-8 text-center">
+                                <MudIcon Icon="@Icons.Material.Filled.Lock" 
+                                         Color="Color.Error" 
+                                         Size="Size.Large" 
+                                         Style="font-size: 64px;" />
+                                <MudText Typo="Typo.h4" Class="mt-4">Access Denied</MudText>
+                                <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mt-2">
+                                    You don't have permission to access this page.
+                                </MudText>
+                                <MudButton Variant="Variant.Filled" 
+                                           Color="Color.Primary" 
+                                           Href="/"
+                                           Class="mt-4">
+                                    Go to Dashboard
+                                </MudButton>
+                            </MudPaper>
+                        </MudContainer>
+                    }
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Not found</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <MudContainer MaxWidth="MaxWidth.Small" Class="mt-16">
+                    <MudPaper Elevation="2" Class="pa-8 text-center">
+                        <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" 
+                                 Color="Color.Warning" 
+                                 Size="Size.Large" 
+                                 Style="font-size: 64px;" />
+                        <MudText Typo="Typo.h4" Class="mt-4">Page Not Found</MudText>
+                        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mt-2">
+                            The page you're looking for doesn't exist.
+                        </MudText>
+                        <MudButton Variant="Variant.Filled" 
+                                   Color="Color.Primary" 
+                                   Href="/"
+                                   Class="mt-4">
+                            Go to Dashboard
+                        </MudButton>
+                    </MudPaper>
+                </MudContainer>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

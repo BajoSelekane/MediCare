@@ -1,0 +1,315 @@
+@page "/appointments"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+        <!-- Header -->
+        <div class="d-flex justify-space-between align-center mb-6">
+            <div>
+                <MudText Typo="Typo.h4" Style="font-weight: 600;">Appointments</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Manage patient appointments</MudText>
+            </div>
+            <MudButton Variant="Variant.Filled" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="NavigateToNewAppointment">
+                New Appointment
+            </MudButton>
+        </div>
+
+        <!-- Filters -->
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="4" md="3">
+                <MudDatePicker @bind-Date="filterDate" 
+                               @bind-Date:after="OnFilterChanged"
+                               Label="Date" 
+                               Variant="Variant.Outlined"
+                               Clearable="true" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="Domain.Enums.AppointmentStatus?" 
+                           @bind-Value="filterStatus"
+                           @bind-Value:after="OnFilterChanged"
+                           Label="Status" 
+                           Variant="Variant.Outlined"
+                           Clearable="true">
+                    <MudSelectItem Value="@Domain.Enums.AppointmentStatus.Pending">Pending</MudSelectItem>
+                    <MudSelectItem Value="@Domain.Enums.AppointmentStatus.Confirmed">Confirmed</MudSelectItem>
+                    <MudSelectItem Value="@Domain.Enums.AppointmentStatus.Completed">Completed</MudSelectItem>
+                    <MudSelectItem Value="@Domain.Enums.AppointmentStatus.Cancelled">Cancelled</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="Guid?" 
+                           @bind-Value="filterDoctorId"
+                           @bind-Value:after="OnFilterChanged"
+                           Label="Doctor" 
+                           Variant="Variant.Outlined"
+                           Clearable="true">
+                    @foreach (var doctor in doctors)
+                    {
+                        <MudSelectItem Value="@doctor.Id">@doctor.DoctorName</MudSelectItem>
+                    }
+
+   
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="12" md="3" Class="d-flex align-center">
+                <MudButton Variant="Variant.Outlined" 
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="ResetFilters"
+                           FullWidth="true">
+                    Reset Filters
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+
+        <!-- Appointments Table -->
+        @if (isLoading)
+        {
+            <div class="d-flex justify-center py-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            </div>
+        }
+        else
+        {
+            <MudTable Items="appointments" 
+                      Dense="true" 
+                      Hover="true" 
+                      Striped="true"
+                      Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Patient</MudTh>
+                    <MudTh>Doctor</MudTh>
+                    <MudTh>Date & Time</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh>SMS Sent</MudTh>
+                    <MudTh Style="text-align: right;">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <div class="d-flex align-center">
+                            <MudAvatar Size="Size.Small" Color="Color.Primary" Class="mr-2">
+                                @context.PatientName[0]
+                            </MudAvatar>
+                            <div>
+                                <MudText Typo="Typo.body2">@context.PatientName</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@context.PatientPhoneNumber</MudText>
+                            </div>
+                        </div>
+                    </MudTd>
+                    <MudTd>
+                        <div>
+                            <MudText Typo="Typo.body2">@context.DoctorName</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.DoctorSpecialty</MudText>
+                        </div>
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.body2">@context.AppointmentDate.ToString("MMM d, yyyy")</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @context.StartTime.ToString("hh\\:mm tt") - @context.EndTime.ToString("hh\\:mm tt")
+                        </MudText>
+                    </MudTd>
+                    <MudTd>
+                        <MudSelect T="Domain.Enums.AppointmentStatus" 
+                                   Value="context.Status"
+                                   ValueChanged="(status) => UpdateStatus(context, status)"
+                                   Dense="true"
+                                   Variant="Variant.Outlined">
+                            <MudSelectItem Value="Domain.Enums.AppointmentStatus.Pending">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning">Pending</MudChip>
+                            </MudSelectItem>
+                            <MudSelectItem Value="Domain.Enums.AppointmentStatus.Confirmed">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Info">Confirmed</MudChip>
+                            </MudSelectItem>
+                            <MudSelectItem Value="Domain.Enums.AppointmentStatus.Completed">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success">Completed</MudChip>
+                            </MudSelectItem>
+                            <MudSelectItem Value="Domain.Enums.AppointmentStatus.Cancelled">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error">Cancelled</MudChip>
+                            </MudSelectItem>
+                        </MudSelect>
+                    </MudTd>
+                    <MudTd>
+                        @if (context.SmsNotificationSent)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.RadioButtonUnchecked" Color="Color.Default" Size="Size.Small" />
+                        }
+                    </MudTd>
+                    <MudTd Style="text-align: right;">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" 
+                                       Size="Size.Small" 
+                                       Color="Color.Primary"
+                                       OnClick="@(() => ViewAppointment(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                       Size="Size.Small" 
+                                       Color="Color.Secondary"
+                                       OnClick="@(() => EditAppointment(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                       Size="Size.Small" 
+                                       Color="Color.Error"
+                                       OnClick="@(() => DeleteAppointment(context))" />
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager />
+                </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private List<AppointmentDto> appointments = new();
+    private List<DoctorDto> doctors = new();
+    private bool isLoading = true;
+
+    private DateTime? filterDate;
+    private Domain.Enums.AppointmentStatus? filterStatus;
+    private Guid? filterDoctorId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDoctors();
+        await LoadAppointments();
+    }
+
+    private async Task LoadDoctors()
+    {
+        try
+        {
+            var result = await ApiService.GetDoctorsAsync(onlyActive: true);
+            if (result?.Succeeded == true)
+            {
+                doctors = result.Data ?? new List<DoctorDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading doctors: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadAppointments()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiService.GetAppointmentsAsync(
+                date: filterDate,
+                doctorId: filterDoctorId,
+                status: filterStatus);
+
+            if (result?.Succeeded == true)
+            {
+                appointments = result.Data ?? new List<AppointmentDto>();
+            }
+            else
+            {
+                Snackbar.Add("Failed to load appointments", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnFilterChanged()
+    {
+        await LoadAppointments();
+    }
+
+    private async Task ResetFilters()
+    {
+        filterDate = null;
+        filterStatus = null;
+        filterDoctorId = null;
+        await LoadAppointments();
+    }
+
+    private async Task UpdateStatus(AppointmentDto appointment, Domain.Enums.AppointmentStatus status)
+    {
+        try
+        {
+            var request = new UpdateAppointmentRequest
+            {
+                Id = appointment.Id,
+                Status = status
+            };
+
+            var result = await ApiService.UpdateAppointmentAsync(appointment.Id, request);
+            if (result?.Succeeded == true)
+            {
+                Snackbar.Add("Status updated successfully", Severity.Success);
+                appointment.Status = status;
+            }
+            else
+            {
+                Snackbar.Add("Failed to update status", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void NavigateToNewAppointment()
+    {
+        NavigationManager.NavigateTo("/appointments/new");
+    }
+    private void ViewAppointment(AppointmentDto appointment)
+    {
+        NavigationManager.NavigateTo($"/appointments/{appointment.Id}");
+    }
+
+    private void EditAppointment(AppointmentDto appointment)
+    {
+        NavigationManager.NavigateTo($"/appointments/{appointment.Id}/edit");
+    }
+
+    private async Task DeleteAppointment(AppointmentDto appointment)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to cancel the appointment for {appointment.PatientName}?",
+            yesText: "Cancel Appointment",
+            cancelText: "Keep");
+
+        if (result == true)
+        {
+            try
+            {
+                var deleteResult = await ApiService.DeleteAppointmentAsync(appointment.Id);
+                if (deleteResult?.Succeeded == true)
+                {
+                    Snackbar.Add("Appointment cancelled successfully", Severity.Success);
+                    await LoadAppointments();
+                }
+                else
+                {
+                    Snackbar.Add("Failed to cancel appointment", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

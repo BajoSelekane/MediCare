@@ -1,0 +1,187 @@
+@page "/patients"
+@using MediCare.Application.Dtos
+@attribute [Authorize]
+@inject ApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 12px;">
+        <!-- Header -->
+        <div class="d-flex justify-space-between align-center mb-6">
+            <div>
+                <MudText Typo="Typo.h4" Style="font-weight: 600;">Patients</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Manage patient records</MudText>
+            </div>
+            <MudButton Variant="Variant.Filled" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.PersonAdd"
+                       OnClick=NavigateToNewPatient>
+                Add Patient
+            </MudButton>
+        </div>
+
+        <!-- Search -->
+        <MudTextField T="string"
+                      @bind-Value="searchTerm"
+                      Label="Search patients..."
+                      Variant="Variant.Outlined"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      DebounceInterval="500"
+                      OnDebounceIntervalElapsed="SearchPatients"
+                      Class="mb-4"
+                      Clearable="true" />
+
+        <!-- Patients Table -->
+        @if (isLoading)
+        {
+            <div class="d-flex justify-center py-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            </div>
+        }
+        else
+        {
+            <MudTable Items="patients" 
+                      Dense="true" 
+                      Hover="true" 
+                      Striped="true"
+                      Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Patient</MudTh>
+                    <MudTh>ID Number</MudTh>
+                    <MudTh>Contact</MudTh>
+                    <MudTh>Date of Birth</MudTh>
+                    <MudTh>Appointments</MudTh>
+                    <MudTh Style="text-align: right;">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <div class="d-flex align-center">
+                            <MudAvatar Size="Size.Medium" Color="Color.Primary" Class="mr-3">
+                                @context.PatientName[0]
+                            </MudAvatar>
+                            <MudText Typo="Typo.body2">@context.PatientName</MudText>
+                        </div>
+                    </MudTd>
+                    <MudTd>@context.IDNumber</MudTd>
+                    <MudTd>
+                        <div>
+                            <MudText Typo="Typo.body2">@context.Email</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.PhoneNumber</MudText>
+                        </div>
+                    </MudTd>
+                    <MudTd>@context.DateOfBirth.ToString("MMM d, yyyy")</MudTd>
+                    <MudTd>
+                        <MudChip T="int" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">
+                            @context.TotalAppointments
+                        </MudChip>
+                    </MudTd>
+                    <MudTd Style="text-align: right;">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" 
+                                       Size="Size.Small" 
+                                       Color="Color.Primary"
+                                       OnClick="() => ViewPatient(context)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                       Size="Size.Small" 
+                                       Color="Color.Secondary"
+                                       OnClick="() => EditPatient(context)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                       Size="Size.Small" 
+                                       Color="Color.Error"
+                                       OnClick="() => DeletePatient(context)" />
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager />
+                </PagerContent>
+            </MudTable>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private List<PatientDto> patients = new();
+    private bool isLoading = true;
+    private string? searchTerm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPatients();
+    }
+
+    private async Task LoadPatients()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiService.GetPatientsAsync(searchTerm);
+            if (result?.Succeeded == true)
+            {
+                patients = result.Data ?? new List<PatientDto>();
+            }
+            else
+            {
+                Snackbar.Add("Failed to load patients", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchPatients()
+    {
+        await LoadPatients();
+    }
+    private void NavigateToNewPatient()
+    {
+        NavigationManager.NavigateTo("/patients/new");
+    }
+
+    private void ViewPatient(PatientDto patient)
+    {
+        NavigationManager.NavigateTo($"/patients/{patient.Id}");
+    }
+
+    private void EditPatient(PatientDto patient)
+    {
+        NavigationManager.NavigateTo($"/patients/{patient.Id}/edit");
+    }
+
+    private async Task DeletePatient(PatientDto patient)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete {patient.PatientName}?",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (result == true)
+        {
+            try
+            {
+                var deleteResult = await ApiService.DeletePatientAsync(patient.Id);
+                if (deleteResult?.Succeeded == true)
+                {
+                    Snackbar.Add("Patient deleted successfully", Severity.Success);
+                    await LoadPatients();
+                }
+                else
+                {
+                    Snackbar.Add(deleteResult?.Message ?? "Failed to delete patient", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}
